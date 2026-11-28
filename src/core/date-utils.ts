@@ -1,61 +1,77 @@
-import { describe, expect, it } from "vitest";
-import { daysBetween, formatIsoDate, isCalendarDay, parseRelativeDate } from "../src/core/date-utils";
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-describe("date utilities", () => {
-  it("calculates day distance", () => {
-    expect(daysBetween("2026-08-19", "2026-08-20")).toBe(1);
-  });
+const WEEKDAYS: Readonly<Record<string, number>> = {
+  sunday: 0,
+  monday: 1,
+  tuesday: 2,
+  wednesday: 3,
+  thursday: 4,
+  friday: 5,
+  saturday: 6,
+};
 
-  it("rejects rollover calendar dates in day distance", () => {
-    expect(daysBetween("2026-02-30", "2026-03-01")).toBe(Infinity);
-  });
+function isRealCalendarDay(value: string): boolean {
+  if (!ISO_DATE_RE.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 
-  it("formats ISO dates", () => {
-    expect(formatIsoDate(new Date("2026-08-20T12:00:00Z"))).toBe("2026-08-20");
-  });
+export function isCalendarDay(value: unknown): value is string {
+  return typeof value === "string" && isRealCalendarDay(value);
+}
 
-  it("accepts only real calendar dates", () => {
-    expect(isCalendarDay("2026-08-20")).toBe(true);
-    expect(isCalendarDay("2026-02-30")).toBe(false);
-    expect(isCalendarDay(42)).toBe(false);
-  });
+export function daysBetween(start: string, end: string): number {
+  if (!isCalendarDay(start) || !isCalendarDay(end)) return Infinity;
+  const startTime = new Date(`${start}T00:00:00Z`).getTime();
+  const endTime = new Date(`${end}T00:00:00Z`).getTime();
+  return Math.round((endTime - startTime) / 86_400_000);
+}
 
-  it("resolves relative date phrases", () => {
-    expect(parseRelativeDate("today")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(parseRelativeDate("not a date")).toBeNull();
-  });
+export function formatIsoDate(date: Date): string {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "";
+  return date.toISOString().slice(0, 10);
+}
 
-  it("returns null for relative dates that overflow the calendar", () => {
-    expect(parseRelativeDate("in 999999999 days")).toBeNull();
-  });
+function utcToday(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
 
-  it("resolves next weekday to a UTC calendar day matching that weekday", () => {
-    const result = parseRelativeDate("next monday");
-    expect(result).not.toBeNull();
-    expect(new Date(`${result}T00:00:00Z`).getUTCDay()).toBe(1);
-  });
+function addUtcDays(days: number): string | null {
+  if (!Number.isFinite(days)) return null;
+  const timestamp = utcToday().getTime() + days * 86_400_000;
+  if (!Number.isFinite(timestamp)) return null;
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return null;
+  const iso = date.toISOString().slice(0, 10);
+  return isRealCalendarDay(iso) ? iso : null;
+}
 
-  it("resolves tomorrow to the following UTC calendar day", () => {
-    const today = parseRelativeDate("today")!;
-    const tomorrow = parseRelativeDate("tomorrow")!;
-    expect(daysBetween(today, tomorrow)).toBe(1);
-  });
+export function parseRelativeDate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const phrase = value.trim().toLowerCase();
 
-  it("resolves yesterday to the previous UTC calendar day", () => {
-    const today = parseRelativeDate("today")!;
-    const yesterday = parseRelativeDate("yesterday")!;
-    expect(daysBetween(yesterday, today)).toBe(1);
-  });
+  if (phrase === "today") return formatIsoDate(utcToday());
+  if (phrase === "tomorrow") return addUtcDays(1);
+  if (phrase === "yesterday") return addUtcDays(-1);
 
-  it("resolves in N days", () => {
-    const today = parseRelativeDate("today")!;
-    const later = parseRelativeDate("in 3 days")!;
-    expect(daysBetween(today, later)).toBe(3);
-  });
+  const weekdayMatch = phrase.match(/^next\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/);
+  if (weekdayMatch) {
+    const targetDay = WEEKDAYS[weekdayMatch[1]];
+    for (let offset = 1; offset <= 7; offset += 1) {
+      const candidate = new Date(utcToday().getTime() + offset * 86_400_000);
+      if (candidate.getUTCDay() === targetDay) return formatIsoDate(candidate);
+    }
+    return null;
+  }
 
-  it("resolves in N weeks", () => {
-    const today = parseRelativeDate("today")!;
-    const later = parseRelativeDate("in 2 weeks")!;
-    expect(daysBetween(today, later)).toBe(14);
-  });
-});
+  const relativeMatch = phrase.match(/^in\s+(\d+)\s+(day|days|week|weeks)$/);
+  if (relativeMatch) {
+    const amount = Number(relativeMatch[1]);
+    if (!Number.isSafeInteger(amount) || amount < 0) return null;
+    const multiplier = relativeMatch[2].startsWith("week") ? 7 : 1;
+    return addUtcDays(amount * multiplier);
+  }
+
+  return null;
+}

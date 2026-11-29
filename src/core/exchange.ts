@@ -107,7 +107,15 @@ export function parseCsv(text: string): string[][] {
       continue;
     }
     if (char === "\r") {
-      i += 1;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+      if (input[i + 1] === "\n") {
+        i += 2;
+      } else {
+        i += 1;
+      }
       continue;
     }
     field += char;

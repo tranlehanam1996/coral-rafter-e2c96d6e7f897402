@@ -47,11 +47,12 @@ function cloneRecord(item: LifeRecord): LifeRecord {
     : undefined;
 
   return {
-    ...item,
     id: typeof item.id === "string" ? item.id.trim() : item.id,
     title: typeof item.title === "string" ? item.title.trim() : item.title,
     category: typeof item.category === "string" ? item.category.trim() : item.category,
     dueDate: typeof item.dueDate === "string" ? item.dueDate.trim() : item.dueDate,
+    effort: item.effort,
+    impact: item.impact,
     status,
     notes: typeof item.notes === "string" ? item.notes.trim() : item.notes,
     createdAt: typeof item.createdAt === "string" ? item.createdAt.trim() : item.createdAt,

@@ -38,6 +38,7 @@ function utcToday(): Date {
 }
 
 function addUtcDays(days: number): string | null {
+  if (!Number.isSafeInteger(days)) return null;
   if (!Number.isFinite(days)) return null;
   const timestamp = utcToday().getTime() + days * 86_400_000;
   if (!Number.isFinite(timestamp)) return null;
@@ -70,7 +71,9 @@ export function parseRelativeDate(value: unknown): string | null {
     const amount = Number(relativeMatch[1]);
     if (!Number.isSafeInteger(amount) || amount < 0) return null;
     const multiplier = relativeMatch[2].startsWith("week") ? 7 : 1;
-    return addUtcDays(amount * multiplier);
+    const totalDays = amount * multiplier;
+    if (!Number.isSafeInteger(totalDays)) return null;
+    return addUtcDays(totalDays);
   }
 
   return null;

@@ -25,6 +25,10 @@ describe("date utilities", () => {
     expect(parseRelativeDate("in 999999999 days")).toBeNull();
   });
 
+  it("returns null for unsafe integer day counts", () => {
+    expect(parseRelativeDate("in 9007199254740991 weeks")).toBeNull();
+  });
+
   it("resolves next weekday to a UTC calendar day matching that weekday", () => {
     const result = parseRelativeDate("next monday");
     expect(result).not.toBeNull();

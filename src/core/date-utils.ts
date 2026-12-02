@@ -37,10 +37,10 @@ function utcToday(): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
-function addUtcDays(days: number): string | null {
+function addUtcDays(days: number, baseDate: Date = utcToday()): string | null {
   if (!Number.isSafeInteger(days)) return null;
-  if (!Number.isFinite(days)) return null;
-  const timestamp = utcToday().getTime() + days * 86_400_000;
+  if (Math.abs(days) > 100_000_000) return null;
+  const timestamp = baseDate.getTime() + days * 86_400_000;
   if (!Number.isFinite(timestamp)) return null;
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return null;
@@ -51,16 +51,17 @@ function addUtcDays(days: number): string | null {
 export function parseRelativeDate(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const phrase = value.trim().toLowerCase();
+  const baseDate = utcToday();
 
-  if (phrase === "today") return formatIsoDate(utcToday());
-  if (phrase === "tomorrow") return addUtcDays(1);
-  if (phrase === "yesterday") return addUtcDays(-1);
+  if (phrase === "today") return formatIsoDate(baseDate);
+  if (phrase === "tomorrow") return addUtcDays(1, baseDate);
+  if (phrase === "yesterday") return addUtcDays(-1, baseDate);
 
   const weekdayMatch = phrase.match(/^next\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/);
   if (weekdayMatch) {
     const targetDay = WEEKDAYS[weekdayMatch[1]];
     for (let offset = 1; offset <= 7; offset += 1) {
-      const candidate = new Date(utcToday().getTime() + offset * 86_400_000);
+      const candidate = new Date(baseDate.getTime() + offset * 86_400_000);
       if (candidate.getUTCDay() === targetDay) return formatIsoDate(candidate);
     }
     return null;
@@ -73,7 +74,7 @@ export function parseRelativeDate(value: unknown): string | null {
     const multiplier = relativeMatch[2].startsWith("week") ? 7 : 1;
     const totalDays = amount * multiplier;
     if (!Number.isSafeInteger(totalDays)) return null;
-    return addUtcDays(totalDays);
+    return addUtcDays(totalDays, baseDate);
   }
 
   return null;

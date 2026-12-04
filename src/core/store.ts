@@ -287,7 +287,7 @@ export class RecordStore {
 
     let parsed: unknown;
     try {
-      parsed = JSON.parse(raw);
+      parsed = JSON.parse(raw.replace(/^\uFEFF/, ""));
     } catch {
       try { localStorage.removeItem(this.key); } catch { /* ignore */ }
       return fallback.map(cloneRecord);

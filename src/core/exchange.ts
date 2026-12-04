@@ -379,7 +379,7 @@ function normalizeImportedRecord(value: unknown, theme: ThemeConfig): LifeRecord
 export function importJson(raw: string, theme: ThemeConfig): LifeRecord[] {
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(raw.replace(/^\uFEFF/, ""));
   } catch {
     throw new Error("Invalid JSON");
   }

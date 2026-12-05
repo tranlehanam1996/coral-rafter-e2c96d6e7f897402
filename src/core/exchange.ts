@@ -274,12 +274,14 @@ export function importCsv(csv: string, theme: ThemeConfig): LifeRecord[] {
     if (record.parentId && !idSet.has(record.parentId)) throw new Error("unknown parent");
   }
 
-  const dependencyEdges = new Map(records.map((record) => [
+  const combinedEdges = new Map(records.map((record) => [
     record.id,
-    Array.isArray(record.dependsOn) ? record.dependsOn : record.dependsOn ? [record.dependsOn] : [],
+    [
+      ...(Array.isArray(record.dependsOn) ? record.dependsOn : record.dependsOn ? [record.dependsOn] : []),
+      ...(record.parentId ? [record.parentId] : []),
+    ],
   ]));
-  const parentEdges = new Map(records.map((record) => [record.id, record.parentId ? [record.parentId] : []]));
-  if (hasDirectedCycle(dependencyEdges) || hasDirectedCycle(parentEdges)) {
+  if (hasDirectedCycle(combinedEdges)) {
     throw new Error("circular dependency");
   }
 
@@ -411,12 +413,14 @@ export function importJson(raw: string, theme: ThemeConfig): LifeRecord[] {
     if (record.parentId && !ids.has(record.parentId)) throw new Error("unknown parent");
   }
 
-  const dependencyEdges = new Map(normalized.map((record) => [
+  const combinedEdges = new Map(normalized.map((record) => [
     record.id,
-    Array.isArray(record.dependsOn) ? record.dependsOn : record.dependsOn ? [record.dependsOn] : [],
+    [
+      ...(Array.isArray(record.dependsOn) ? record.dependsOn : record.dependsOn ? [record.dependsOn] : []),
+      ...(record.parentId ? [record.parentId] : []),
+    ],
   ]));
-  const parentEdges = new Map(normalized.map((record) => [record.id, record.parentId ? [record.parentId] : []]));
-  if (hasDirectedCycle(dependencyEdges) || hasDirectedCycle(parentEdges)) {
+  if (hasDirectedCycle(combinedEdges)) {
     throw new Error("circular dependency");
   }
 

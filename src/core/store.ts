@@ -120,19 +120,16 @@ function hasValidReferences(records: readonly LifeRecord[]): boolean {
     if (record.parentId && !ids.has(record.parentId)) return false;
   }
 
-  const dependencyEdges = new Map<string, string[]>();
-  const parentEdges = new Map<string, string[]>();
+  const combinedEdges = new Map<string, string[]>();
   for (const record of records) {
     const deps = Array.isArray(record.dependsOn)
       ? record.dependsOn
       : record.dependsOn
         ? [record.dependsOn]
         : [];
-    dependencyEdges.set(record.id, deps);
-    parentEdges.set(record.id, record.parentId ? [record.parentId] : []);
+    combinedEdges.set(record.id, [...deps, ...(record.parentId ? [record.parentId] : [])]);
   }
-  if (hasDirectedCycle(dependencyEdges)) return false;
-  if (hasDirectedCycle(parentEdges)) return false;
+  if (hasDirectedCycle(combinedEdges)) return false;
   return true;
 }
 

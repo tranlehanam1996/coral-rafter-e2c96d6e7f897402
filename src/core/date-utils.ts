@@ -10,10 +10,15 @@ const WEEKDAYS: Readonly<Record<string, number>> = {
   saturday: 6,
 };
 
+function stripLeadingBom(value: string): string {
+  return value.startsWith("\uFEFF") ? value.slice(1) : value;
+}
+
 function isRealCalendarDay(value: string): boolean {
-  if (!ISO_DATE_RE.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  const cleaned = stripLeadingBom(value);
+  if (!ISO_DATE_RE.test(cleaned)) return false;
+  const date = new Date(`${cleaned}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === cleaned;
 }
 
 export function isCalendarDay(value: unknown): value is string {
@@ -21,9 +26,11 @@ export function isCalendarDay(value: unknown): value is string {
 }
 
 export function daysBetween(start: string, end: string): number {
-  if (!isCalendarDay(start) || !isCalendarDay(end)) return Infinity;
-  const startTime = new Date(`${start}T00:00:00Z`).getTime();
-  const endTime = new Date(`${end}T00:00:00Z`).getTime();
+  const cleanedStart = stripLeadingBom(start);
+  const cleanedEnd = stripLeadingBom(end);
+  if (!isCalendarDay(cleanedStart) || !isCalendarDay(cleanedEnd)) return Infinity;
+  const startTime = new Date(`${cleanedStart}T00:00:00Z`).getTime();
+  const endTime = new Date(`${cleanedEnd}T00:00:00Z`).getTime();
   return Math.round((endTime - startTime) / 86_400_000);
 }
 
@@ -50,7 +57,7 @@ function addUtcDays(days: number, baseDate: Date = utcToday()): string | null {
 
 export function parseRelativeDate(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const phrase = value.trim().toLowerCase();
+  const phrase = stripLeadingBom(value).trim().toLowerCase();
   const baseDate = utcToday();
 
   if (phrase === "today") return formatIsoDate(baseDate);

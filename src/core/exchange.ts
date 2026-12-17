@@ -6,6 +6,10 @@ const PRIORITIES: readonly PriorityLevel[] = ["low", "medium", "high"];
 const STATUS_SET = new Set<string>(STATUSES);
 const PRIORITY_SET = new Set<string>(PRIORITIES);
 
+function stripLeadingBom(value: string): string {
+  return value.startsWith("\uFEFF") ? value.slice(1) : value;
+}
+
 function uniqueTrimmedStrings(values: readonly string[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
@@ -46,7 +50,7 @@ function hasDirectedCycle(edges: Map<string, string[]>): boolean {
 
 export function isTimestamp(value: unknown): value is string {
   if (typeof value !== "string") return false;
-  const v = value.trim();
+  const v = stripLeadingBom(value).trim();
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(v)) return false;
   const parsed = new Date(v);
   if (Number.isNaN(parsed.getTime())) return false;

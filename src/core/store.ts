@@ -10,11 +10,15 @@ const PRIORITIES: readonly PriorityLevel[] = ["low", "medium", "high"];
 const STATUS_SET = new Set<string>(STATUSES);
 const PRIORITY_SET = new Set<string>(PRIORITIES);
 
+function stripLeadingBom(value: string): string {
+  return value.startsWith("\uFEFF") ? value.slice(1) : value;
+}
+
 function uniqueTrimmedStrings(values: readonly string[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
   for (const value of values) {
-    const trimmed = value.trim();
+    const trimmed = stripLeadingBom(value).trim();
     if (trimmed && !seen.has(trimmed)) {
       seen.add(trimmed);
       result.push(trimmed);
@@ -24,7 +28,7 @@ function uniqueTrimmedStrings(values: readonly string[]): string[] {
 }
 
 function optionalTrimmedString(value: string | undefined): string | undefined {
-  const trimmed = value?.trim();
+  const trimmed = value === undefined ? undefined : stripLeadingBom(value).trim();
   return trimmed ? trimmed : undefined;
 }
 
@@ -36,27 +40,27 @@ function cloneRecord(item: LifeRecord): LifeRecord {
     ? uniqueTrimmedStrings(item.dependsOn)
     : undefined;
 
-  const normalizedStatus = typeof item.status === "string" ? item.status.trim().toLowerCase() : item.status;
+  const normalizedStatus = typeof item.status === "string" ? stripLeadingBom(item.status).trim().toLowerCase() : item.status;
   const status = STATUS_SET.has(normalizedStatus as string)
     ? (normalizedStatus as ItemStatus)
     : item.status;
 
-  const normalizedPriority = typeof item.priority === "string" ? item.priority.trim().toLowerCase() : item.priority;
+  const normalizedPriority = typeof item.priority === "string" ? stripLeadingBom(item.priority).trim().toLowerCase() : item.priority;
   const priority = normalizedPriority && PRIORITY_SET.has(normalizedPriority as string)
     ? (normalizedPriority as PriorityLevel)
     : undefined;
 
   return {
-    id: typeof item.id === "string" ? item.id.trim() : item.id,
-    title: typeof item.title === "string" ? item.title.trim() : item.title,
-    category: typeof item.category === "string" ? item.category.trim() : item.category,
-    dueDate: typeof item.dueDate === "string" ? item.dueDate.trim() : item.dueDate,
+    id: typeof item.id === "string" ? stripLeadingBom(item.id).trim() : item.id,
+    title: typeof item.title === "string" ? stripLeadingBom(item.title).trim() : item.title,
+    category: typeof item.category === "string" ? stripLeadingBom(item.category).trim() : item.category,
+    dueDate: typeof item.dueDate === "string" ? stripLeadingBom(item.dueDate).trim() : item.dueDate,
     effort: item.effort,
     impact: item.impact,
     status,
-    notes: typeof item.notes === "string" ? item.notes.trim() : item.notes,
-    createdAt: typeof item.createdAt === "string" ? item.createdAt.trim() : item.createdAt,
-    updatedAt: typeof item.updatedAt === "string" ? item.updatedAt.trim() : item.updatedAt,
+    notes: typeof item.notes === "string" ? stripLeadingBom(item.notes).trim() : item.notes,
+    createdAt: typeof item.createdAt === "string" ? stripLeadingBom(item.createdAt).trim() : item.createdAt,
+    updatedAt: typeof item.updatedAt === "string" ? stripLeadingBom(item.updatedAt).trim() : item.updatedAt,
     tags: normalizedTags && normalizedTags.length ? normalizedTags : undefined,
     dependsOn: Array.isArray(item.dependsOn)
       ? (normalizedDependencies && normalizedDependencies.length ? normalizedDependencies : undefined)
@@ -137,19 +141,19 @@ function isStoredRecord(value: unknown): value is LifeRecord {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const raw = value as Record<string, unknown>;
 
-  if (typeof raw.id !== "string" || raw.id.trim().length < 1 || raw.id.trim().length > 120) return false;
-  if (typeof raw.title !== "string" || raw.title.trim().length < 1 || raw.title.trim().length > 100) return false;
-  if (typeof raw.category !== "string" || raw.category.trim().length < 1) return false;
-  const dueDate = typeof raw.dueDate === "string" ? raw.dueDate.trim() : raw.dueDate;
+  if (typeof raw.id !== "string" || stripLeadingBom(raw.id).trim().length < 1 || stripLeadingBom(raw.id).trim().length > 120) return false;
+  if (typeof raw.title !== "string" || stripLeadingBom(raw.title).trim().length < 1 || stripLeadingBom(raw.title).trim().length > 100) return false;
+  if (typeof raw.category !== "string" || stripLeadingBom(raw.category).trim().length < 1) return false;
+  const dueDate = typeof raw.dueDate === "string" ? stripLeadingBom(raw.dueDate).trim() : raw.dueDate;
   if (!isCalendarDay(dueDate)) return false;
   if (typeof raw.effort !== "number" || !Number.isFinite(raw.effort) || raw.effort < 1 || raw.effort > 480) return false;
   if (typeof raw.impact !== "number" || !Number.isInteger(raw.impact) || raw.impact < 1 || raw.impact > 5) return false;
   if (typeof raw.status !== "string") return false;
-  const normalizedStatus = raw.status.trim().toLowerCase();
+  const normalizedStatus = stripLeadingBom(raw.status).trim().toLowerCase();
   if (!STATUS_SET.has(normalizedStatus)) return false;
-  if (typeof raw.notes !== "string" || raw.notes.trim().length > 600) return false;
-  const createdAt = typeof raw.createdAt === "string" ? raw.createdAt.trim() : raw.createdAt;
-  const updatedAt = typeof raw.updatedAt === "string" ? raw.updatedAt.trim() : raw.updatedAt;
+  if (typeof raw.notes !== "string" || stripLeadingBom(raw.notes).trim().length > 600) return false;
+  const createdAt = typeof raw.createdAt === "string" ? stripLeadingBom(raw.createdAt).trim() : raw.createdAt;
+  const updatedAt = typeof raw.updatedAt === "string" ? stripLeadingBom(raw.updatedAt).trim() : raw.updatedAt;
   if (typeof createdAt !== "string" || !isTimestamp(createdAt)) return false;
   if (typeof updatedAt !== "string" || !isTimestamp(updatedAt)) return false;
 
@@ -171,7 +175,7 @@ function isStoredRecord(value: unknown): value is LifeRecord {
   }
   if (raw.priority !== undefined && raw.priority !== null) {
     if (typeof raw.priority !== "string") return false;
-    const normalizedPriority = raw.priority.trim().toLowerCase();
+    const normalizedPriority = stripLeadingBom(raw.priority).trim().toLowerCase();
     if (normalizedPriority && !PRIORITY_SET.has(normalizedPriority)) return false;
   }
   if (raw.parentId !== undefined && raw.parentId !== null) {
@@ -212,7 +216,7 @@ export class RecordStore {
   }
 
   remove(id: string): void {
-    const normalized = typeof id === "string" ? id.trim() : id;
+    const normalized = typeof id === "string" ? stripLeadingBom(id).trim() : id;
     if (!this.records.some((item) => item.id === normalized)) return;
     this.records = this.records.filter((item) => item.id !== normalized);
     this.commit();
@@ -220,7 +224,7 @@ export class RecordStore {
 
   removeMany(ids: string[]): void {
     if (!ids.length) return;
-    const idSet = new Set(ids.map((id) => (typeof id === "string" ? id.trim() : id)));
+    const idSet = new Set(ids.map((id) => (typeof id === "string" ? stripLeadingBom(id).trim() : id)));
     const next = this.records.filter((item) => !idSet.has(item.id));
     if (next.length === this.records.length) return;
     this.records = next;
@@ -238,11 +242,11 @@ export class RecordStore {
 
   updateMany(ids: string[], updates: Partial<Pick<LifeRecord, "status" | "priority">>): void {
     if (!ids.length) return;
-    const idSet = new Set(ids.map((id) => (typeof id === "string" ? id.trim() : id)));
+    const idSet = new Set(ids.map((id) => (typeof id === "string" ? stripLeadingBom(id).trim() : id)));
     const hasStatus = updates.status !== undefined;
     const hasPriority = updates.priority !== undefined;
-    const normalizedStatus = typeof updates.status === "string" ? updates.status.trim().toLowerCase() : updates.status;
-    const normalizedPriority = typeof updates.priority === "string" ? updates.priority.trim().toLowerCase() : updates.priority;
+    const normalizedStatus = typeof updates.status === "string" ? stripLeadingBom(updates.status).trim().toLowerCase() : updates.status;
+    const normalizedPriority = typeof updates.priority === "string" ? stripLeadingBom(updates.priority).trim().toLowerCase() : updates.priority;
     const validStatus = hasStatus && STATUS_SET.has(normalizedStatus as string) ? normalizedStatus : undefined;
     const validPriority = hasPriority && PRIORITY_SET.has(normalizedPriority as string) ? normalizedPriority : undefined;
 

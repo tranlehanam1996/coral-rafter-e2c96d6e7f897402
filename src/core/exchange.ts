@@ -14,7 +14,7 @@ function uniqueTrimmedStrings(values: readonly string[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
   for (const value of values) {
-    const trimmed = value.trim();
+    const trimmed = stripLeadingBom(value).trim();
     if (trimmed && !seen.has(trimmed)) {
       seen.add(trimmed);
       result.push(trimmed);
@@ -25,7 +25,7 @@ function uniqueTrimmedStrings(values: readonly string[]): string[] {
 
 function optionalTrimmedString(value: unknown): string | undefined {
   if (typeof value !== "string") return undefined;
-  const trimmed = value.trim();
+  const trimmed = stripLeadingBom(value).trim();
   return trimmed ? trimmed : undefined;
 }
 
@@ -169,7 +169,7 @@ export function exportCsv(records: readonly LifeRecord[]): string {
 export function importCsv(csv: string, theme: ThemeConfig): LifeRecord[] {
   const rows = parseCsv(csv);
   if (!rows.length) throw new Error("Missing required column: id");
-  const header = rows[0].map((cell) => cell.trim());
+  const header = rows[0].map((cell) => stripLeadingBom(cell).trim());
   const required = ["id", "title", "category", "dueDate", "effort", "impact", "status"];
   for (const column of required) {
     if (!header.includes(column)) throw new Error(`Missing required column: ${column}`);
@@ -183,7 +183,8 @@ export function importCsv(csv: string, theme: ThemeConfig): LifeRecord[] {
     if (row.every((cell) => cell.trim() === "")) continue;
     const get = (name: string) => {
       const at = indexOf(name);
-      return at >= 0 ? (row[at] ?? "").trim() : "";
+      const value = at >= 0 ? (row[at] ?? "") : "";
+      return stripLeadingBom(value).trim();
     };
 
     const id = get("id");
@@ -296,20 +297,33 @@ function normalizeImportedRecord(value: unknown, theme: ThemeConfig): LifeRecord
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid record");
   const raw = value as Record<string, unknown>;
 
-  if (typeof raw.id !== "string" || raw.id.trim().length < 1 || raw.id.trim().length > 120) throw new Error("invalid id");
-  if (typeof raw.title !== "string" || raw.title.trim().length < 1 || raw.title.trim().length > 100) throw new Error("invalid title");
-  const category = typeof raw.category === "string" ? raw.category.trim() : raw.category;
-  if (typeof category !== "string" || category.length < 1 || !theme.categories.includes(category)) throw new Error("unknown category");
-  const dueDate = typeof raw.dueDate === "string" ? raw.dueDate.trim() : raw.dueDate;
+  if (typeof raw.id !== "string") throw new Error("invalid id");
+  const id = stripLeadingBom(raw.id).trim();
+  if (id.length < 1 || id.length > 120) throw new Error("invalid id");
+
+  if (typeof raw.title !== "string") throw new Error("invalid title");
+  const title = stripLeadingBom(raw.title).trim();
+  if (title.length < 1 || title.length > 100) throw new Error("invalid title");
+
+  if (typeof raw.category !== "string") throw new Error("unknown category");
+  const category = stripLeadingBom(raw.category).trim();
+  if (category.length < 1 || !theme.categories.includes(category)) throw new Error("unknown category");
+
+  const dueDate = typeof raw.dueDate === "string" ? stripLeadingBom(raw.dueDate).trim() : raw.dueDate;
   if (!isCalendarDay(dueDate)) throw new Error("invalid due date");
+
   if (typeof raw.effort !== "number" || !Number.isFinite(raw.effort) || raw.effort < 1 || raw.effort > 480) throw new Error("invalid effort");
   if (typeof raw.impact !== "number" || !Number.isInteger(raw.impact) || raw.impact < 1 || raw.impact > 5) throw new Error("invalid impact");
   if (typeof raw.status !== "string") throw new Error("invalid status");
-  const normalizedStatus = raw.status.trim().toLowerCase();
+  const normalizedStatus = stripLeadingBom(raw.status).trim().toLowerCase();
   if (!STATUS_SET.has(normalizedStatus)) throw new Error("invalid status");
-  if (typeof raw.notes !== "string" || raw.notes.trim().length > 600) throw new Error("invalid notes");
-  const createdAt = typeof raw.createdAt === "string" ? raw.createdAt.trim() : raw.createdAt;
-  const updatedAt = typeof raw.updatedAt === "string" ? raw.updatedAt.trim() : raw.updatedAt;
+
+  if (typeof raw.notes !== "string") throw new Error("invalid notes");
+  const notes = stripLeadingBom(raw.notes).trim();
+  if (notes.length > 600) throw new Error("invalid notes");
+
+  const createdAt = typeof raw.createdAt === "string" ? stripLeadingBom(raw.createdAt).trim() : raw.createdAt;
+  const updatedAt = typeof raw.updatedAt === "string" ? stripLeadingBom(raw.updatedAt).trim() : raw.updatedAt;
   if (typeof createdAt !== "string" || !isTimestamp(createdAt)) throw new Error("invalid timestamp");
   if (typeof updatedAt !== "string" || !isTimestamp(updatedAt)) throw new Error("invalid timestamp");
 
@@ -330,7 +344,7 @@ function normalizeImportedRecord(value: unknown, theme: ThemeConfig): LifeRecord
   }
   if (raw.priority !== undefined && raw.priority !== null) {
     if (typeof raw.priority !== "string") throw new Error("invalid priority");
-    const normalizedPriority = raw.priority.trim().toLowerCase();
+    const normalizedPriority = stripLeadingBom(raw.priority).trim().toLowerCase();
     if (normalizedPriority && !PRIORITY_SET.has(normalizedPriority)) throw new Error("invalid priority");
   }
   if (raw.parentId !== undefined && raw.parentId !== null) {
@@ -342,7 +356,7 @@ function normalizeImportedRecord(value: unknown, theme: ThemeConfig): LifeRecord
   let dependsOn: string | string[] | undefined;
   if (raw.dependsOn !== undefined && raw.dependsOn !== null) {
     if (typeof raw.dependsOn === "string") {
-      dependsOn = raw.dependsOn.trim();
+      dependsOn = stripLeadingBom(raw.dependsOn).trim();
     } else {
       const parts = uniqueTrimmedStrings(raw.dependsOn as string[]);
       dependsOn = parts.length ? parts : undefined;
@@ -356,19 +370,19 @@ function normalizeImportedRecord(value: unknown, theme: ThemeConfig): LifeRecord
     : undefined;
 
   const priorityNormalized = raw.priority !== undefined && raw.priority !== null
-    ? (raw.priority as string).trim().toLowerCase()
+    ? stripLeadingBom(raw.priority as string).trim().toLowerCase()
     : "";
   const priority = priorityNormalized ? (priorityNormalized as PriorityLevel) : undefined;
 
   const record: LifeRecord = {
-    id: raw.id.trim(),
-    title: raw.title.trim(),
+    id,
+    title,
     category,
     dueDate,
     effort: raw.effort,
     impact: raw.impact,
     status: normalizedStatus as ItemStatus,
-    notes: raw.notes.trim(),
+    notes,
     createdAt,
     updatedAt,
     dependsOn,

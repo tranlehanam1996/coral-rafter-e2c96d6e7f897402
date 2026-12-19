@@ -44,6 +44,16 @@ function utcToday(): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 }
 
+function toUtcDay(value: Date | string): Date | null {
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+    return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
+  }
+  const cleaned = stripLeadingBom(value).trim();
+  if (!isRealCalendarDay(cleaned)) return null;
+  return new Date(`${cleaned}T00:00:00Z`);
+}
+
 function addUtcDays(days: number, baseDate: Date = utcToday()): string | null {
   if (!Number.isSafeInteger(days)) return null;
   if (Math.abs(days) > 100_000_000) return null;
@@ -55,20 +65,21 @@ function addUtcDays(days: number, baseDate: Date = utcToday()): string | null {
   return isRealCalendarDay(iso) ? iso : null;
 }
 
-export function parseRelativeDate(value: unknown): string | null {
+export function parseRelativeDate(value: unknown, baseDate?: Date | string): string | null {
   if (typeof value !== "string") return null;
   const phrase = stripLeadingBom(value).trim().toLowerCase();
-  const baseDate = utcToday();
+  const resolvedBase = baseDate === undefined ? utcToday() : toUtcDay(baseDate);
+  if (!resolvedBase) return null;
 
-  if (phrase === "today") return formatIsoDate(baseDate);
-  if (phrase === "tomorrow") return addUtcDays(1, baseDate);
-  if (phrase === "yesterday") return addUtcDays(-1, baseDate);
+  if (phrase === "today") return formatIsoDate(resolvedBase);
+  if (phrase === "tomorrow") return addUtcDays(1, resolvedBase);
+  if (phrase === "yesterday") return addUtcDays(-1, resolvedBase);
 
   const weekdayMatch = phrase.match(/^next\s+(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/);
   if (weekdayMatch) {
     const targetDay = WEEKDAYS[weekdayMatch[1]];
     for (let offset = 1; offset <= 7; offset += 1) {
-      const candidate = new Date(baseDate.getTime() + offset * 86_400_000);
+      const candidate = new Date(resolvedBase.getTime() + offset * 86_400_000);
       if (candidate.getUTCDay() === targetDay) return formatIsoDate(candidate);
     }
     return null;
@@ -81,7 +92,7 @@ export function parseRelativeDate(value: unknown): string | null {
     const multiplier = relativeMatch[2].startsWith("week") ? 7 : 1;
     const totalDays = amount * multiplier;
     if (!Number.isSafeInteger(totalDays)) return null;
-    return addUtcDays(totalDays, baseDate);
+    return addUtcDays(totalDays, resolvedBase);
   }
 
   return null;

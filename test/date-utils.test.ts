@@ -16,6 +16,11 @@ describe("date utilities", () => {
     expect(isCalendarDay(42)).toBe(false);
   });
 
+  it("trims surrounding whitespace in calendar day validation", () => {
+    expect(isCalendarDay(" 2026-08-20 ")).toBe(true);
+    expect(daysBetween(" 2026-08-19 ", " 2026-08-20 ")).toBe(1);
+  });
+
   it("resolves relative date phrases", () => {
     expect(parseRelativeDate("today")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(parseRelativeDate("not a date")).toBeNull();

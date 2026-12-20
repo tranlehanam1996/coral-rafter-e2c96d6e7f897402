@@ -15,7 +15,7 @@ function stripLeadingBom(value: string): string {
 }
 
 function isRealCalendarDay(value: string): boolean {
-  const cleaned = stripLeadingBom(value);
+  const cleaned = stripLeadingBom(value).trim();
   if (!ISO_DATE_RE.test(cleaned)) return false;
   const date = new Date(`${cleaned}T00:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === cleaned;
@@ -26,8 +26,8 @@ export function isCalendarDay(value: unknown): value is string {
 }
 
 export function daysBetween(start: string, end: string): number {
-  const cleanedStart = stripLeadingBom(start);
-  const cleanedEnd = stripLeadingBom(end);
+  const cleanedStart = stripLeadingBom(start).trim();
+  const cleanedEnd = stripLeadingBom(end).trim();
   if (!isCalendarDay(cleanedStart) || !isCalendarDay(cleanedEnd)) return Infinity;
   const startTime = new Date(`${cleanedStart}T00:00:00Z`).getTime();
   const endTime = new Date(`${cleanedEnd}T00:00:00Z`).getTime();

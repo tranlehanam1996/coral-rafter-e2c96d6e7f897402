@@ -1,5 +1,7 @@
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+const ISO_TIMESTAMP_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+
 const WEEKDAYS: Readonly<Record<string, number>> = {
   sunday: 0,
   monday: 1,
@@ -50,8 +52,15 @@ function toUtcDay(value: Date | string): Date | null {
     return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
   }
   const cleaned = stripLeadingBom(value).trim();
-  if (!isRealCalendarDay(cleaned)) return null;
-  return new Date(`${cleaned}T00:00:00Z`);
+  if (isRealCalendarDay(cleaned)) return new Date(`${cleaned}T00:00:00Z`);
+  if (ISO_TIMESTAMP_RE.test(cleaned)) {
+    const parsed = new Date(cleaned);
+    if (Number.isNaN(parsed.getTime())) return null;
+    const isoDate = parsed.toISOString().slice(0, 10);
+    if (!isRealCalendarDay(isoDate) || isoDate !== cleaned.slice(0, 10)) return null;
+    return new Date(`${isoDate}T00:00:00Z`);
+  }
+  return null;
 }
 
 function addUtcDays(days: number, baseDate: Date = utcToday()): string | null {

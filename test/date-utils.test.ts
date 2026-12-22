@@ -71,8 +71,16 @@ describe("date utilities", () => {
     expect(parseRelativeDate("yesterday", "2026-08-20")).toBe("2026-08-19");
   });
 
+  it("resolves relative dates against an explicit UTC timestamp base", () => {
+    expect(parseRelativeDate("today", "2026-08-20T15:30:00Z")).toBe("2026-08-20");
+    expect(parseRelativeDate("tomorrow", "2026-08-20T15:30:00Z")).toBe("2026-08-21");
+    expect(parseRelativeDate("in 2 days", "2026-08-20T15:30:00.25Z")).toBe("2026-08-22");
+    expect(parseRelativeDate("yesterday", "2026-08-20T00:00:00Z")).toBe("2026-08-19");
+  });
+
   it("returns null for an invalid explicit base date", () => {
     expect(parseRelativeDate("today", "not-a-date")).toBeNull();
     expect(parseRelativeDate("today", new Date("invalid"))).toBeNull();
+    expect(parseRelativeDate("today", "2026-02-30T00:00:00Z")).toBeNull();
   });
 });

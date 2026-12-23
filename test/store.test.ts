@@ -80,6 +80,12 @@ describe("record store", () => {
     store.remove(" one ");
     expect(store.all()).toHaveLength(0);
   });
+
+  it("strips a leading BOM from optional project values", () => {
+    const store = new RecordStore("k", []);
+    store.upsert(rec({ project: "\uFEFFTrip" }));
+    expect(store.all()[0].project).toBe("Trip");
+  });
 });
 
 describe("record store no-op updates", () => {

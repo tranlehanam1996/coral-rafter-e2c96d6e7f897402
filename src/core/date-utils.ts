@@ -17,6 +17,7 @@ function stripLeadingBom(value: string): string {
 }
 
 function isRealCalendarDay(value: string): boolean {
+  if (typeof value !== "string") return false;
   const cleaned = stripLeadingBom(value).trim();
   if (!ISO_DATE_RE.test(cleaned)) return false;
   const date = new Date(`${cleaned}T00:00:00Z`);
@@ -28,6 +29,7 @@ export function isCalendarDay(value: unknown): value is string {
 }
 
 export function daysBetween(start: string, end: string): number {
+  if (typeof start !== "string" || typeof end !== "string") return Infinity;
   const cleanedStart = stripLeadingBom(start).trim();
   const cleanedEnd = stripLeadingBom(end).trim();
   if (!isCalendarDay(cleanedStart) || !isCalendarDay(cleanedEnd)) return Infinity;
@@ -51,6 +53,7 @@ function toUtcDay(value: Date | string): Date | null {
     if (Number.isNaN(value.getTime())) return null;
     return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
   }
+  if (typeof value !== "string") return null;
   const cleaned = stripLeadingBom(value).trim();
   if (isRealCalendarDay(cleaned)) return new Date(`${cleaned}T00:00:00Z`);
   if (ISO_TIMESTAMP_RE.test(cleaned)) {

@@ -21,6 +21,10 @@ describe("date utilities", () => {
     expect(daysBetween(" 2026-08-19 ", " 2026-08-20 ")).toBe(1);
   });
 
+  it("returns Infinity for non-string calendar day inputs", () => {
+    expect(daysBetween(42 as any, "2026-08-20")).toBe(Infinity);
+  });
+
   it("resolves relative date phrases", () => {
     expect(parseRelativeDate("today")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(parseRelativeDate("not a date")).toBeNull();
@@ -82,5 +86,9 @@ describe("date utilities", () => {
     expect(parseRelativeDate("today", "not-a-date")).toBeNull();
     expect(parseRelativeDate("today", new Date("invalid"))).toBeNull();
     expect(parseRelativeDate("today", "2026-02-30T00:00:00Z")).toBeNull();
+  });
+
+  it("returns null for a non-string relative date base", () => {
+    expect(parseRelativeDate("today", 42 as any)).toBeNull();
   });
 });

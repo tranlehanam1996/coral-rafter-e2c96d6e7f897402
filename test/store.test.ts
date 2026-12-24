@@ -127,3 +127,22 @@ describe("record store no-op updates", () => {
     unsubscribe();
   });
 });
+
+describe("record store defensive normalization", () => {
+  beforeEach(() => {
+    const backing: Record<string, string> = {};
+    (globalThis as any).localStorage = {
+      getItem: (key: string) => (Object.prototype.hasOwnProperty.call(backing, key) ? backing[key] : null),
+      setItem: (key: string, value: string) => { backing[key] = value; },
+      removeItem: (key: string) => { delete backing[key]; },
+    };
+  });
+
+  it("drops invalid optional field types instead of corrupting storage", () => {
+    const store = new RecordStore("k", []);
+    store.upsert(rec({ tags: [1, 2] as any, dependsOn: 42 as any, project: 7 as any }));
+    expect(store.all()[0].tags).toBeUndefined();
+    expect(store.all()[0].dependsOn).toBeUndefined();
+    expect(store.all()[0].project).toBeUndefined();
+  });
+});

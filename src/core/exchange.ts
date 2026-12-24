@@ -10,10 +10,11 @@ function stripLeadingBom(value: string): string {
   return value.startsWith("\uFEFF") ? value.slice(1) : value;
 }
 
-function uniqueTrimmedStrings(values: readonly string[]): string[] {
+function uniqueTrimmedStrings(values: readonly unknown[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
   for (const value of values) {
+    if (typeof value !== "string") continue;
     const trimmed = stripLeadingBom(value).trim();
     if (trimmed && !seen.has(trimmed)) {
       seen.add(trimmed);

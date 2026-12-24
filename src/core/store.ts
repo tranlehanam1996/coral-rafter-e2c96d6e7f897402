@@ -14,10 +14,11 @@ function stripLeadingBom(value: string): string {
   return value.startsWith("\uFEFF") ? value.slice(1) : value;
 }
 
-function uniqueTrimmedStrings(values: readonly string[]): string[] {
+function uniqueTrimmedStrings(values: readonly unknown[]): string[] {
   const seen = new Set<string>();
   const result: string[] = [];
   for (const value of values) {
+    if (typeof value !== "string") continue;
     const trimmed = stripLeadingBom(value).trim();
     if (trimmed && !seen.has(trimmed)) {
       seen.add(trimmed);
@@ -27,8 +28,9 @@ function uniqueTrimmedStrings(values: readonly string[]): string[] {
   return result;
 }
 
-function optionalTrimmedString(value: string | undefined): string | undefined {
-  const trimmed = value === undefined ? undefined : stripLeadingBom(value).trim();
+function optionalTrimmedString(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = stripLeadingBom(value).trim();
   return trimmed ? trimmed : undefined;
 }
 
@@ -64,7 +66,7 @@ function cloneRecord(item: LifeRecord): LifeRecord {
     tags: normalizedTags && normalizedTags.length ? normalizedTags : undefined,
     dependsOn: Array.isArray(item.dependsOn)
       ? (normalizedDependencies && normalizedDependencies.length ? normalizedDependencies : undefined)
-      : (typeof item.dependsOn === "string" ? optionalTrimmedString(item.dependsOn) : item.dependsOn ?? undefined),
+      : (typeof item.dependsOn === "string" ? optionalTrimmedString(item.dependsOn) : undefined),
     project: optionalTrimmedString(item.project),
     priority,
     parentId: optionalTrimmedString(item.parentId),

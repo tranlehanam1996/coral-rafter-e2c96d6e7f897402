@@ -159,33 +159,8 @@ function isStoredRecord(value: unknown): value is LifeRecord {
   if (typeof createdAt !== "string" || !isTimestamp(createdAt)) return false;
   if (typeof updatedAt !== "string" || !isTimestamp(updatedAt)) return false;
 
-  if (raw.dependsOn !== undefined && raw.dependsOn !== null) {
-    if (typeof raw.dependsOn === "string") {
-      // Empty or whitespace-only values are dropped during normalization.
-    } else if (Array.isArray(raw.dependsOn)) {
-      if (!raw.dependsOn.every((entry) => typeof entry === "string")) return false;
-    } else {
-      return false;
-    }
-  }
-
-  if (raw.project !== undefined && raw.project !== null) {
-    if (typeof raw.project !== "string") return false;
-  }
-  if (raw.tags !== undefined && raw.tags !== null) {
-    if (!Array.isArray(raw.tags) || !raw.tags.every((entry) => typeof entry === "string")) return false;
-  }
-  if (raw.priority !== undefined && raw.priority !== null) {
-    if (typeof raw.priority !== "string") return false;
-    const normalizedPriority = stripLeadingBom(raw.priority).trim().toLowerCase();
-    if (normalizedPriority && !PRIORITY_SET.has(normalizedPriority)) return false;
-  }
-  if (raw.parentId !== undefined && raw.parentId !== null) {
-    if (typeof raw.parentId !== "string") return false;
-  }
-  if (raw.isBlocked !== undefined && raw.isBlocked !== null && typeof raw.isBlocked !== "boolean") return false;
-  if (raw.isCritical !== undefined && raw.isCritical !== null && typeof raw.isCritical !== "boolean") return false;
-
+  // Optional fields are normalized (and invalid values/types dropped) by cloneRecord,
+  // so accept any stored value here and let normalization recover the record.
   return true;
 }
 

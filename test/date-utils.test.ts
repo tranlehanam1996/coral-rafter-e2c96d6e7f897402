@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysBetween, formatIsoDate, isCalendarDay, parseRelativeDate } from "../src/core/date-utils";
+import { daysBetween, formatIsoDate, isCalendarDay, isTimestamp, parseRelativeDate } from "../src/core/date-utils";
 
 describe("date utilities", () => {
   it("calculates day distance", () => {
@@ -90,5 +90,29 @@ describe("date utilities", () => {
 
   it("returns null for a non-string relative date base", () => {
     expect(parseRelativeDate("today", 42 as any)).toBeNull();
+  });
+});
+
+describe("timestamp validation", () => {
+  it("accepts valid UTC timestamps", () => {
+    expect(isTimestamp("2026-08-01T00:00:00Z")).toBe(true);
+  });
+
+  it("accepts fractional-second timestamps", () => {
+    expect(isTimestamp("2026-08-01T00:00:00.5Z")).toBe(true);
+    expect(isTimestamp("2026-08-01T00:00:00.12Z")).toBe(true);
+    expect(isTimestamp("2026-08-01T00:00:00.123Z")).toBe(true);
+  });
+
+  it("rejects invalid timestamps", () => {
+    expect(isTimestamp("not a timestamp")).toBe(false);
+    expect(isTimestamp(42 as any)).toBe(false);
+    expect(isTimestamp("2026-02-30T00:00:00Z")).toBe(false);
+    expect(isTimestamp("2026-08-01T00:00:00.1234Z")).toBe(false);
+  });
+
+  it("trims and strips a leading BOM", () => {
+    expect(isTimestamp(" 2026-08-01T00:00:00Z ")).toBe(true);
+    expect(isTimestamp("\uFEFF2026-08-01T00:00:00Z")).toBe(true);
   });
 });

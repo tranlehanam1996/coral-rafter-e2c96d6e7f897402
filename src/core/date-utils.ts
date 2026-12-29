@@ -118,7 +118,9 @@ export function isTimestamp(value: unknown): value is string {
   if (Number.isNaN(parsed.getTime())) return false;
   const iso = parsed.toISOString();
   if (v.includes(".")) {
-    const normalized = v.replace(/\.(\d{1,3})Z$/, (_match, fraction: string) => `.${fraction.padEnd(3, "0")}Z`);
+    const fractionMatch = v.match(/\.(\d{1,3})Z$/);
+    if (!fractionMatch) return false;
+    const normalized = v.replace(fractionMatch[0], `.${fractionMatch[1].padEnd(3, "0")}Z`);
     return iso === normalized;
   }
   return iso.replace(/\.000Z$/, "Z") === v;

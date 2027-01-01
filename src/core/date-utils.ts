@@ -21,7 +21,12 @@ function isRealCalendarDay(value: string): boolean {
   const cleaned = stripLeadingBom(value).trim();
   if (!ISO_DATE_RE.test(cleaned)) return false;
   const date = new Date(`${cleaned}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === cleaned;
+  if (Number.isNaN(date.getTime())) return false;
+  try {
+    return date.toISOString().slice(0, 10) === cleaned;
+  } catch {
+    return false;
+  }
 }
 
 export function isCalendarDay(value: unknown): value is string {
@@ -40,7 +45,11 @@ export function daysBetween(start: string, end: string): number {
 
 export function formatIsoDate(date: Date): string {
   if (!(date instanceof Date) || Number.isNaN(date.getTime())) return "";
-  return date.toISOString().slice(0, 10);
+  try {
+    return date.toISOString().slice(0, 10);
+  } catch {
+    return "";
+  }
 }
 
 function utcToday(): Date {
@@ -59,7 +68,12 @@ function toUtcDay(value: Date | string): Date | null {
   if (ISO_TIMESTAMP_RE.test(cleaned)) {
     const parsed = new Date(cleaned);
     if (Number.isNaN(parsed.getTime())) return null;
-    const isoDate = parsed.toISOString().slice(0, 10);
+    let isoDate: string;
+    try {
+      isoDate = parsed.toISOString().slice(0, 10);
+    } catch {
+      return null;
+    }
     if (!isRealCalendarDay(isoDate) || isoDate !== cleaned.slice(0, 10)) return null;
     return new Date(`${isoDate}T00:00:00Z`);
   }
@@ -73,7 +87,12 @@ function addUtcDays(days: number, baseDate: Date = utcToday()): string | null {
   if (!Number.isFinite(timestamp)) return null;
   const date = new Date(timestamp);
   if (Number.isNaN(date.getTime())) return null;
-  const iso = date.toISOString().slice(0, 10);
+  let iso: string;
+  try {
+    iso = date.toISOString().slice(0, 10);
+  } catch {
+    return null;
+  }
   return isRealCalendarDay(iso) ? iso : null;
 }
 
@@ -116,7 +135,12 @@ export function isTimestamp(value: unknown): value is string {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(v)) return false;
   const parsed = new Date(v);
   if (Number.isNaN(parsed.getTime())) return false;
-  const iso = parsed.toISOString();
+  let iso: string;
+  try {
+    iso = parsed.toISOString();
+  } catch {
+    return false;
+  }
   if (v.includes(".")) {
     const fractionMatch = v.match(/\.(\d{1,3})Z$/);
     if (!fractionMatch) return false;

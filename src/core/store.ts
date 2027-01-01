@@ -88,7 +88,11 @@ function canonicalize(value: unknown): unknown {
 }
 
 function recordsEqual(a: LifeRecord, b: LifeRecord): boolean {
-  return JSON.stringify(canonicalize(cloneRecord(a))) === JSON.stringify(canonicalize(cloneRecord(b)));
+  try {
+    return JSON.stringify(canonicalize(cloneRecord(a))) === JSON.stringify(canonicalize(cloneRecord(b)));
+  } catch {
+    return false;
+  }
 }
 
 function hasDirectedCycle(edges: Map<string, string[]>): boolean {
@@ -305,11 +309,25 @@ export class RecordStore {
 
   private commit(): void {
     const envelope: StoreEnvelope = { version: 1, records: this.records.map(cloneRecord), savedAt: new Date().toISOString() };
+    let serialized: string | null = null;
     try {
-      localStorage.setItem(this.key, JSON.stringify(envelope));
+      serialized = JSON.stringify(envelope);
     } catch {
-      // Keep the in-memory state usable when persistence is unavailable.
+      serialized = null;
     }
-    for (const listener of this.listeners) listener(this.all());
+    if (serialized !== null) {
+      try {
+        localStorage.setItem(this.key, serialized);
+      } catch {
+        // Keep the in-memory state usable when persistence is unavailable.
+      }
+    }
+    for (const listener of this.listeners) {
+      try {
+        listener(this.all());
+      } catch {
+        // Keep commit processing resilient to subscriber errors.
+      }
+    }
   }
 }

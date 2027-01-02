@@ -180,7 +180,11 @@ export class RecordStore {
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener);
-    listener(this.all());
+    try {
+      listener(this.all());
+    } catch {
+      // Keep subscription setup resilient to subscriber errors.
+    }
     return () => this.listeners.delete(listener);
   }
 
